@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="es" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FitXCore</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body { box-sizing: border-box; font-family: 'DM Sans', sans-serif; }
+    .font-display { font-family: 'Bebas Neue', cursive; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 8px rgba(255,62,62,0.3); }
+      50% { box-shadow: 0 0 20px rgba(255,62,62,0.6); }
+    }
+    .anim-fade-up { animation: fadeInUp 0.6s ease both; }
+    .anim-slide { animation: slideIn 0.5s ease both; }
+    .anim-d1 { animation-delay: 0.1s; }
+    .anim-d2 { animation-delay: 0.2s; }
+    .anim-d3 { animation-delay: 0.3s; }
+    .anim-d4 { animation-delay: 0.4s; }
+    .anim-d5 { animation-delay: 0.5s; }
+
+    .card-hover { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+    .card-hover:hover { transform: translateY(-6px); box-shadow: 0 16px 40px rgba(0,0,0,0.25); }
+
+    .btn-pulse:hover { animation: pulse-glow 1.5s infinite; }
+
+    .cart-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+
+    .tab-active { border-bottom: 3px solid; }
+
+    .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+    .toast { padding: 12px 20px; border-radius: 10px; color: #fff; font-weight: 600; animation: fadeInUp 0.3s ease; }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 1000; display: flex; align-items: center; justify-content: center; animation: fadeInUp 0.2s ease; }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
+
+    .diagonal-bg {
+      background: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 40px,
+        rgba(255,255,255,0.02) 40px,
+        rgba(255,255,255,0.02) 80px
+      );
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full">
+  <div id="app-wrapper" class="h-full w-full overflow-auto" style="background:#0d0d0d;"><!-- Toast Container -->
+   <div id="toast-container" class="toast-container"></div><!-- HEADER / NAV -->
+   <header id="app-header" class="sticky top-0 z-50" style="background:rgba(13,13,13,0.95); backdrop-filter:blur(12px); border-bottom:1px solid rgba(255,255,255,0.08);">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+     <div class="flex items-center gap-2">
+      <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#ff3e3e;">
+       <svg width="22" height="22" viewbox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round">
+        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+       </svg>
+      </div><span class="font-display text-2xl tracking-wider" style="color:#ffffff;">FitX<span style="color:#ff3e3e;">Core</span></span>
+     </div>
+     <nav class="hidden md:flex items-center gap-6 text-sm font-medium" style="color:#a0a0a0;"><button onclick="navigateTo('home')" class="nav-link hover:text-white transition-colors" id="nav-home">Inicio</button> <button onclick="navigateTo('races')" class="nav-link hover:text-white transition-colors" id="nav-races">Carreras</button> <button onclick="navigateTo('gear')" class="nav-link hover:text-white transition-colors" id="nav-gear">Equipamiento</button> <button onclick="navigateTo('apparel')" class="nav-link hover:text-white transition-colors" id="nav-apparel">Ropa</button>
+     </nav>
+     <div class="flex items-center gap-3"><button onclick="toggleCart()" class="relative p-2 rounded-full transition-colors" style="color:#fff;" aria-label="Carrito de compras">
+       <svg width="22" height="22" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" /><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+       </svg><span id="cart-badge" class="cart-badge" style="background:#ff3e3e; color:#fff; display:none;">0</span> </button> <button onclick="toggleMobileMenu()" class="md:hidden p-2" style="color:#fff;" aria-label="Menú">
+       <svg width="22" height="22" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
+       </svg></button>
+     </div>
+    </div><!-- Mobile Menu -->
+    <div id="mobile-menu" class="md:hidden hidden px-4 pb-4" style="border-top:1px solid rgba(255,255,255,0.08);">
+     <div class="flex flex-col gap-2 pt-3"><button onclick="navigateTo('home')" class="text-left py-2 px-3 rounded-lg text-sm font-medium" style="color:#ccc;">🏠 Inicio</button> <button onclick="navigateTo('races')" class="text-left py-2 px-3 rounded-lg text-sm font-medium" style="color:#ccc;">🏁 Carreras</button> <button onclick="navigateTo('gear')" class="text-left py-2 px-3 rounded-lg text-sm font-medium" style="color:#ccc;">⚡ Equipamiento</button> <button onclick="navigateTo('apparel')" class="text-left py-2 px-3 rounded-lg text-sm font-medium" style="color:#ccc;">👕 Ropa</button>
+     </div>
+    </div>
+   </header>
+   <main id="main-content" role="main"><!-- HERO -->
+    <section id="hero-section" class="relative overflow-hidden diagonal-bg" style="background: linear-gradient(135deg, #1a0a0a 0%, #0d0d0d 50%, #0a0a1a 100%);">
+     <div class="max-w-7xl mx-auto px-4 py-16 md:py-24 flex flex-col items-center text-center relative z-10">
+      <div class="anim-fade-up"><span class="inline-block px-4 py-1 rounded-full text-xs font-semibold tracking-widest mb-6" style="background:rgba(255,62,62,0.15); color:#ff3e3e; border:1px solid rgba(255,62,62,0.3);">⚡ NUEVA TEMPORADA 2025</span>
+      </div>
+      <h1 id="hero-title" class="font-display text-5xl md:text-8xl tracking-wide leading-none mb-4 anim-fade-up anim-d1" style="color:#ffffff;">SUPERA TUS<br><span style="color:#ff3e3e;">LÍMITES</span></h1>
+      <p id="hero-subtitle" class="text-base md:text-lg max-w-xl mb-8 anim-fade-up anim-d2" style="color:#888;">Boletos para carreras épicas, equipamiento de élite y ropa deportiva premium. Todo en un solo lugar.</p><button id="hero-cta" onclick="navigateTo('races')" class="btn-pulse px-8 py-3 rounded-full font-bold text-sm tracking-wider transition-all anim-fade-up anim-d3" style="background:#ff3e3e; color:#fff;"> EXPLORAR AHORA </button> <!-- Decorative elements -->
+      <div class="absolute top-10 left-10 w-32 h-32 rounded-full opacity-10" style="background:#ff3e3e; filter:blur(60px);"></div>
+      <div class="absolute bottom-10 right-10 w-48 h-48 rounded-full opacity-10" style="background:#ff3e3e; filter:blur(80px);"></div>
+     </div>
+    </section><!-- CATEGORY TABS -->
+    <section id="categories-section" class="max-w-7xl mx-auto px-4 pt-10">
+     <div class="flex gap-1 border-b" style="border-color:rgba(255,255,255,0.1);"><button onclick="switchTab('races')" id="tab-races" class="tab-btn tab-active px-5 py-3 text-sm font-semibold transition-colors" style="color:#ff3e3e; border-color:#ff3e3e;">🏁 Carreras</button> <button onclick="switchTab('gear')" id="tab-gear" class="tab-btn px-5 py-3 text-sm font-semibold transition-colors" style="color:#666;">⚡ Equipamiento</button> <button onclick="switchTab('apparel')" id="tab-apparel" class="tab-btn px-5 py-3 text-sm font-semibold transition-colors" style="color:#666;">👕 Ropa</button>
+     </div>
+    </section><!-- RACES PANEL -->
+    <section id="panel-races" class="max-w-7xl mx-auto px-4 py-8">
+     <h2 id="races-title" class="font-display text-3xl md:text-4xl tracking-wide mb-6 anim-fade-up" style="color:#fff;">PRÓXIMAS CARRERAS</h2>
+     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="races-grid"><!-- Races populated by JS -->
+     </div>
+    </section><!-- GEAR PANEL -->
+    <section id="panel-gear" class="max-w-7xl mx-auto px-4 py-8 hidden">
+     <h2 id="gear-title" class="font-display text-3xl md:text-4xl tracking-wide mb-6 anim-fade-up" style="color:#fff;">EQUIPAMIENTO DEPORTIVO</h2>
+     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" id="gear-grid"></div>
+    </section><!-- APPAREL PANEL -->
+    <section id="panel-apparel" class="max-w-7xl mx-auto px-4 py-8 hidden">
+     <h2 id="apparel-title" class="font-display text-3xl md:text-4xl tracking-wide mb-6 anim-fade-up" style="color:#fff;">ROPA DEPORTIVA</h2>
+     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" id="apparel-grid"></div>
+    </section><!-- FEATURES BAR -->
+    <section class="max-w-7xl mx-auto px-4 py-12">
+     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="flex flex-col items-center text-center p-4 rounded-xl anim-fade-up anim-d1" style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06);"><span class="text-2xl mb-2">🚚</span> <span class="text-xs font-semibold" style="color:#ccc;">Envío Gratis</span> <span class="text-xs mt-1" style="color:#666;">Pedidos +$50</span>
+      </div>
+      <div class="flex flex-col items-center text-center p-4 rounded-xl anim-fade-up anim-d2" style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06);"><span class="text-2xl mb-2">🔒</span> <span class="text-xs font-semibold" style="color:#ccc;">Pago Seguro</span> <span class="text-xs mt-1" style="color:#666;">100% protegido</span>
+      </div>
+      <div class="flex flex-col items-center text-center p-4 rounded-xl anim-fade-up anim-d3" style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06);"><span class="text-2xl mb-2">🔄</span> <span class="text-xs font-semibold" style="color:#ccc;">Devolución Fácil</span> <span class="text-xs mt-1" style="color:#666;">30 días</span>
+      </div>
+      <div class="flex flex-col items-center text-center p-4 rounded-xl anim-fade-up anim-d4" style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06);"><span class="text-2xl mb-2">🏆</span> <span class="text-xs font-semibold" style="color:#ccc;">Calidad Premium</span> <span class="text-xs mt-1" style="color:#666;">Marcas top</span>
+      </div>
+     </div>
+    </section>
+   </main><!-- CART SIDEBAR -->
+   <div id="cart-overlay" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black bg-opacity-60" onclick="toggleCart()"></div>
+    <aside class="absolute right-0 top-0 h-full w-full max-w-md overflow-auto anim-slide" style="background:#141414; border-left:1px solid rgba(255,255,255,0.08);">
+     <div class="p-6">
+      <div class="flex items-center justify-between mb-6">
+       <h2 class="font-display text-2xl tracking-wider" style="color:#fff;">MI CARRITO</h2><button onclick="toggleCart()" class="p-2 rounded-full" style="color:#888;" aria-label="Cerrar carrito">
+        <svg width="20" height="20" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+         <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+        </svg></button>
+      </div>
+      <div id="cart-items" class="flex flex-col gap-3 mb-6"></div>
+      <div id="cart-empty" class="text-center py-12" style="color:#555;"><span class="text-4xl block mb-3">🛒</span>
+       <p class="text-sm">Tu carrito está vacío</p>
+      </div>
+      <div id="cart-footer" class="hidden border-t pt-4" style="border-color:rgba(255,255,255,0.1);">
+       <div class="flex justify-between mb-4"><span class="font-semibold" style="color:#ccc;">Total</span> <span id="cart-total" class="font-display text-2xl" style="color:#ff3e3e;">$0</span>
+       </div><button onclick="checkout()" class="w-full py-3 rounded-xl font-bold text-sm tracking-wider transition-all btn-pulse" style="background:#ff3e3e; color:#fff;"> FINALIZAR COMPRA </button> <button onclick="clearCart()" id="clear-cart-btn" class="w-full py-2 mt-2 rounded-xl font-medium text-xs tracking-wider transition-all" style="background:rgba(255,255,255,0.06); color:#888;"> VACIAR CARRITO </button>
+      </div>
+     </div>
+    </aside>
+   </div><!-- CHECKOUT MODAL -->
+   <div id="checkout-modal" class="hidden">
+    <div class="modal-overlay" onclick="closeCheckout()">
+     <div class="rounded-2xl p-8 max-w-sm w-full mx-4 text-center" style="background:#1a1a1a; border:1px solid rgba(255,255,255,0.1);" onclick="event.stopPropagation()">
+      <div class="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center" style="background:rgba(34,197,94,0.15);">
+       <svg width="32" height="32" viewbox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round">
+        <polyline points="20 6 9 17 4 12" />
+       </svg>
+      </div>
+      <h3 class="font-display text-2xl tracking-wider mb-2" style="color:#fff;">¡PEDIDO CONFIRMADO!</h3>
+      <p class="text-sm mb-1" style="color:#888;">Gracias por tu compra en FitXCore.</p>
+      <p class="text-xs mb-6" style="color:#555;">Demo — no se procesó ningún pago real.</p><button onclick="closeCheckout()" class="px-6 py-2 rounded-full font-semibold text-sm" style="background:#ff3e3e; color:#fff;">CERRAR</button>
+     </div>
+    </div>
+   </div><!-- CONFIRM CLEAR MODAL -->
+   <div id="confirm-clear-modal" class="hidden">
+    <div class="modal-overlay" onclick="closeClearConfirm()">
+     <div class="rounded-2xl p-6 max-w-xs w-full mx-4 text-center" style="background:#1a1a1a; border:1px solid rgba(255,255,255,0.1);" onclick="event.stopPropagation()">
+      <p class="font-semibold mb-4" style="color:#fff;">¿Vaciar todo el carrito?</p>
+      <div class="flex gap-3"><button onclick="closeClearConfirm()" class="flex-1 py-2 rounded-lg text-sm font-semibold" style="background:rgba(255,255,255,0.08); color:#ccc;">Cancelar</button> <button onclick="confirmClearCart()" class="flex-1 py-2 rounded-lg text-sm font-semibold" style="background:#ff3e3e; color:#fff;">Vaciar</button>
+      </div>
+     </div>
+    </div>
+   </div>
+   <footer class="text-center py-8" style="border-top:1px solid rgba(255,255,255,0.06);"><span class="font-display text-lg tracking-wider" style="color:#444;">FitX<span style="color:#ff3e3e;">Core</span></span>
+    <p class="text-xs mt-1" style="color:#333;">© 2025 — Todos los derechos reservados</p>
+   </footer>
+  </div>
+  <script>
+// ==================== REFERENCE DATA ====================
+const RACES = [
+  { id: 'r1', name: 'Maratón Nocturna CDMX', date: '15 Mar 2025', distance: '42K', price: 45, emoji: '🌃', spots: 120 },
+  { id: 'r2', name: 'Trail Montaña Sagrada', date: '02 Abr 2025', distance: '21K', price: 35, emoji: '⛰️', spots: 80 },
+  { id: 'r3', name: 'Sprint Costero', date: '18 May 2025', distance: '10K', price: 25, emoji: '🏖️', spots: 200 },
+  { id: 'r4', name: 'Ultra Volcánica', date: '07 Jun 2025', distance: '50K', price: 65, emoji: '🌋', spots: 50 },
+  { id: 'r5', name: 'Carrera Color Run', date: '22 Jul 2025', distance: '5K', price: 20, emoji: '🎨', spots: 300 },
+  { id: 'r6', name: 'Iron Desert Challenge', date: '10 Ago 2025', distance: '100K', price: 90, emoji: '🏜️', spots: 30 }
+];
+
+const GEAR = [
+  { id: 'g1', name: 'Zapatillas Vortex Pro', category: 'Running', price: 129, emoji: '👟', rating: 4.8 },
+  { id: 'g2', name: 'Reloj GPS Pulse X', category: 'Tech', price: 199, emoji: '⌚', rating: 4.9 },
+  { id: 'g3', name: 'Mancuernas Titanium 15kg', category: 'Fuerza', price: 89, emoji: '🏋️', rating: 4.7 },
+  { id: 'g4', name: 'Banda de Resistencia Elite', category: 'Fitness', price: 34, emoji: '💪', rating: 4.6 },
+  { id: 'g5', name: 'Cuerda de Saltar Speed', category: 'Cardio', price: 22, emoji: '🤸', rating: 4.5 },
+  { id: 'g6', name: 'Foam Roller Recovery', category: 'Recuperación', price: 42, emoji: '🧘', rating: 4.8 }
+];
+
+const APPAREL = [
+  { id: 'a1', name: 'Camiseta DryFit Carbon', category: 'Tops', price: 49, emoji: '👕', sizes: 'S-XL' },
+  { id: 'a2', name: 'Shorts AeroLite', category: 'Bottoms', price: 39, emoji: '🩳', sizes: 'S-XL' },
+  { id: 'a3', name: 'Hoodie ThermoCore', category: 'Outerwear', price: 79, emoji: '🧥', sizes: 'M-XXL' },
+  { id: 'a4', name: 'Leggings FlexPro', category: 'Bottoms', price: 59, emoji: '👖', sizes: 'XS-L' },
+  { id: 'a5', name: 'Gorra Ultravent', category: 'Accesorios', price: 28, emoji: '🧢', sizes: 'Único' },
+  { id: 'a6', name: 'Calcetines Compression', category: 'Accesorios', price: 18, emoji: '🧦', sizes: 'S-L' }
+];
+
+// ==================== STATE ====================
+let cartData = [];
+let currentTab = 'races';
+let isLoading = false;
+
+// ==================== DEFAULT CONFIG ====================
+const defaultConfig = {
+  background_color: '#0d0d0d',
+  surface_color: '#1a1a1a',
+  text_color: '#ffffff',
+  primary_action_color: '#ff3e3e',
+  secondary_action_color: '#888888',
+  font_family: 'Bebas Neue',
+  font_size: 16,
+  hero_title: 'SUPERA TUS LÍMITES',
+  hero_subtitle: 'Boletos para carreras épicas, equipamiento de élite y ropa deportiva premium. Todo en un solo lugar.',
+  cta_button_text: 'EXPLORAR AHORA',
+  races_section_title: 'PRÓXIMAS CARRERAS',
+  gear_section_title: 'EQUIPAMIENTO DEPORTIVO',
+  apparel_section_title: 'ROPA DEPORTIVA'
+};
+
+// ==================== RENDER FUNCTIONS ====================
+function renderRaces() {
+  const grid = document.getElementById('races-grid');
+  grid.innerHTML = '';
+  const config = (window.elementSdk && window.elementSdk.config) || defaultConfig;
+  RACES.forEach((race, i) => {
+    const cartItem = cartData.find(c => c.item_id === race.id);
+    const inCart = !!cartItem;
+    const card = document.createElement('div');
+    card.className = `card-hover rounded-2xl p-5 flex flex-col anim-fade-up anim-d${i % 4 + 1}`;
+    card.style.cssText = `background:${config.surface_color}; border:1px solid rgba(255,255,255,0.06);`;
+    card.innerHTML = `
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-3xl">${race.emoji}</span>
+        <span class="px-3 py-1 rounded-full text-xs font-bold" style="background:rgba(255,62,62,0.12); color:${config.primary_action_color};">${race.distance}</span>
+      </div>
+      <h3 class="font-display text-xl tracking-wide mb-1" style="color:${config.text_color};">${race.name}</h3>
+      <p class="text-xs mb-1" style="color:${config.secondary_action_color};">📅 ${race.date}</p>
+      <p class="text-xs mb-4" style="color:${config.secondary_action_color};">🎟️ ${race.spots} cupos disponibles</p>
+      <div class="flex items-center justify-between mt-auto">
+        <span class="font-display text-2xl" style="color:${config.primary_action_color};">$${race.price}</span>
+        <button onclick="addToCart('${race.id}','race','${race.name.replace(/'/g, "\\'")}',${race.price})" class="px-4 py-2 rounded-xl text-xs font-bold tracking-wider transition-all" style="background:${inCart ? 'rgba(34,197,94,0.15)' : config.primary_action_color}; color:${inCart ? '#22c55e' : '#fff'};">
+          ${inCart ? '✓ AGREGADO' : '🎟️ COMPRAR'}
+        </button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function renderGear() {
+  const grid = document.getElementById('gear-grid');
+  grid.innerHTML = '';
+  const config = (window.elementSdk && window.elementSdk.config) || defaultConfig;
+  GEAR.forEach((item, i) => {
+    const inCart = cartData.some(c => c.item_id === item.id);
+    const card = document.createElement('div');
+    card.className = `card-hover rounded-2xl p-5 flex flex-col anim-fade-up anim-d${i % 4 + 1}`;
+    card.style.cssText = `background:${config.surface_color}; border:1px solid rgba(255,255,255,0.06);`;
+    card.innerHTML = `
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-3xl">${item.emoji}</span>
+        <span class="text-xs font-medium px-2 py-1 rounded-full" style="background:rgba(255,255,255,0.06); color:${config.secondary_action_color};">${item.category}</span>
+      </div>
+      <h3 class="font-display text-xl tracking-wide mb-1" style="color:${config.text_color};">${item.name}</h3>
+      <p class="text-xs mb-4" style="color:#eab308;">⭐ ${item.rating}/5.0</p>
+      <div class="flex items-center justify-between mt-auto">
+        <span class="font-display text-2xl" style="color:${config.primary_action_color};">$${item.price}</span>
+        <button onclick="addToCart('${item.id}','gear','${item.name.replace(/'/g, "\\'")}',${item.price})" class="px-4 py-2 rounded-xl text-xs font-bold tracking-wider transition-all" style="background:${inCart ? 'rgba(34,197,94,0.15)' : config.primary_action_color}; color:${inCart ? '#22c55e' : '#fff'};">
+          ${inCart ? '✓ EN CARRITO' : '🛒 AGREGAR'}
+        </button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function renderApparel() {
+  const grid = document.getElementById('apparel-grid');
+  grid.innerHTML = '';
+  const config = (window.elementSdk && window.elementSdk.config) || defaultConfig;
+  APPAREL.forEach((item, i) => {
+    const inCart = cartData.some(c => c.item_id === item.id);
+    const card = document.createElement('div');
+    card.className = `card-hover rounded-2xl p-5 flex flex-col anim-fade-up anim-d${i % 4 + 1}`;
+    card.style.cssText = `background:${config.surface_color}; border:1px solid rgba(255,255,255,0.06);`;
+    card.innerHTML = `
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-3xl">${item.emoji}</span>
+        <span class="text-xs font-medium px-2 py-1 rounded-full" style="background:rgba(255,255,255,0.06); color:${config.secondary_action_color};">${item.category}</span>
+      </div>
+      <h3 class="font-display text-xl tracking-wide mb-1" style="color:${config.text_color};">${item.name}</h3>
+      <p class="text-xs mb-4" style="color:${config.secondary_action_color};">Tallas: ${item.sizes}</p>
+      <div class="flex items-center justify-between mt-auto">
+        <span class="font-display text-2xl" style="color:${config.primary_action_color};">$${item.price}</span>
+        <button onclick="addToCart('${item.id}','apparel','${item.name.replace(/'/g, "\\'")}',${item.price})" class="px-4 py-2 rounded-xl text-xs font-bold tracking-wider transition-all" style="background:${inCart ? 'rgba(34,197,94,0.15)' : config.primary_action_color}; color:${inCart ? '#22c55e' : '#fff'};">
+          ${inCart ? '✓ EN CARRITO' : '🛒 AGREGAR'}
+        </button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function renderCart() {
+  const container = document.getElementById('cart-items');
+  const emptyMsg = document.getElementById('cart-empty');
+  const footer = document.getElementById('cart-footer');
+  const badge = document.getElementById('cart-badge');
+  const config = (window.elementSdk && window.elementSdk.config) || defaultConfig;
+
+  if (cartData.length === 0) {
+    container.innerHTML = '';
+    emptyMsg.style.display = 'block';
+    footer.style.display = 'none';
+    badge.style.display = 'none';
+    return;
+  }
+
+  emptyMsg.style.display = 'none';
+  footer.style.display = 'block';
+  badge.style.display = 'flex';
+  badge.textContent = cartData.length;
+
+  let total = 0;
+  const existingEls = new Map([...container.children].map(el => [el.dataset.id, el]));
+
+  cartData.forEach(item => {
+    total += (item.unit_price || 0) * (item.quantity || 1);
+    if (existingEls.has(item.item_id)) {
+      const el = existingEls.get(item.item_id);
+      el.querySelector('.cart-item-qty').textContent = `x${item.quantity || 1}`;
+      el.querySelector('.cart-item-price').textContent = `$${((item.unit_price || 0) * (item.quantity || 1)).toFixed(0)}`;
+      existingEls.delete(item.item_id);
+    } else {
+      const el = document.createElement('div');
+      el.dataset.id = item.item_id;
+      el.className = 'flex items-center justify-between p-3 rounded-xl';
+      el.style.cssText = `background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.06);`;
+      el.innerHTML = `
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-semibold truncate" style="color:${config.text_color};">${item.item_name}</p>
+          <span class="text-xs" style="color:${config.secondary_action_color};">${item.item_type} · <span class="cart-item-qty">x${item.quantity || 1}</span></span>
+        </div>
+        <div class="flex items-center gap-3 ml-3 shrink-0">
+          <span class="cart-item-price font-display text-lg" style="color:${config.primary_action_color};">$${((item.unit_price || 0) * (item.quantity || 1)).toFixed(0)}</span>
+          <button onclick="removeFromCart('${item.__backendId}')" class="p-1 rounded-full transition-colors" style="color:#666;" aria-label="Eliminar ${item.item_name}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      `;
+      container.appendChild(el);
+    }
+  });
+
+  existingEls.forEach(el => el.remove());
+  document.getElementById('cart-total').textContent = `$${total.toFixed(0)}`;
+}
+
+function renderAll() {
+  renderRaces();
+  renderGear();
+  renderApparel();
+  renderCart();
+}
+
+// ==================== CART ACTIONS ====================
+async function addToCart(itemId, type, name, price) {
+  if (isLoading) return;
+  if (cartData.length >= 999) {
+    showToast('Límite de artículos alcanzado', '#ef4444');
+    return;
+  }
+  const existing = cartData.find(c => c.item_id === itemId);
+  if (existing) {
+    isLoading = true;
+    const result = await window.dataSdk.update({ ...existing, quantity: (existing.quantity || 1) + 1 });
+    isLoading = false;
+    if (result.isOk) showToast(`${name} cantidad actualizada`, '#22c55e');
+    else showToast('Error al actualizar', '#ef4444');
+    return;
+  }
+  isLoading = true;
+  const result = await window.dataSdk.create({
+    item_id: itemId,
+    item_type: type,
+    item_name: name,
+    quantity: 1,
+    unit_price: price,
+    added_at: new Date().toISOString()
+  });
+  isLoading = false;
+  if (result.isOk) showToast(`${name} agregado al carrito`, '#22c55e');
+  else showToast('Error al agregar', '#ef4444');
+}
+
+async function removeFromCart(backendId) {
+  if (isLoading) return;
+  const item = cartData.find(c => c.__backendId === backendId);
+  if (!item) return;
+  isLoading = true;
+  const result = await window.dataSdk.delete(item);
+  isLoading = false;
+  if (result.isOk) showToast('Artículo eliminado', '#f59e0b');
+  else showToast('Error al eliminar', '#ef4444');
+}
+
+function clearCart() {
+  document.getElementById('confirm-clear-modal').classList.remove('hidden');
+}
+
+function closeClearConfirm() {
+  document.getElementById('confirm-clear-modal').classList.add('hidden');
+}
+
+async function confirmClearCart() {
+  closeClearConfirm();
+  if (isLoading || cartData.length === 0) return;
+  isLoading = true;
+  for (const item of [...cartData]) {
+    await window.dataSdk.delete(item);
+  }
+  isLoading = false;
+  showToast('Carrito vaciado', '#f59e0b');
+}
+
+function checkout() {
+  if (cartData.length === 0) return;
+  document.getElementById('checkout-modal').classList.remove('hidden');
+}
+
+function closeCheckout() {
+  document.getElementById('checkout-modal').classList.add('hidden');
+}
+
+// ==================== NAVIGATION ====================
+function navigateTo(page) {
+  document.getElementById('mobile-menu').classList.add('hidden');
+  if (page === 'home') {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  switchTab(page);
+  document.getElementById('categories-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  ['races', 'gear', 'apparel'].forEach(t => {
+    document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
+    const btn = document.getElementById(`tab-${t}`);
+    const config = (window.elementSdk && window.elementSdk.config) || defaultConfig;
+    if (t === tab) {
+      btn.classList.add('tab-active');
+      btn.style.color = config.primary_action_color;
+      btn.style.borderColor = config.primary_action_color;
+    } else {
+      btn.classList.remove('tab-active');
+      btn.style.color = '#666';
+      btn.style.borderColor = 'transparent';
+    }
+  });
+}
+
+function toggleCart() {
+  document.getElementById('cart-overlay').classList.toggle('hidden');
+}
+
+function toggleMobileMenu() {
+  document.getElementById('mobile-menu').classList.toggle('hidden');
+}
+
+// ==================== TOAST ====================
+function showToast(msg, color) {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.style.background = color;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s'; setTimeout(() => toast.remove(), 300); }, 2500);
+}
+
+// ==================== DATA SDK ====================
+const dataHandler = {
+  onDataChanged(data) {
+    cartData = data;
+    renderAll();
+  }
+};
+
+// ==================== ELEMENT SDK ====================
+function applyConfig(config) {
+  const bg = config.background_color || defaultConfig.background_color;
+  const surface = config.surface_color || defaultConfig.surface_color;
+  const text = config.text_color || defaultConfig.text_color;
+  const primary = config.primary_action_color || defaultConfig.primary_action_color;
+  const secondary = config.secondary_action_color || defaultConfig.secondary_action_color;
+  const displayFont = config.font_family || defaultConfig.font_family;
+  const baseSize = config.font_size || defaultConfig.font_size;
+
+  // Background
+  document.getElementById('app-wrapper').style.background = bg;
+  document.querySelector('header').style.background = `${bg}e8`;
+
+  // Hero title
+  const heroTitle = config.hero_title || defaultConfig.hero_title;
+  const parts = heroTitle.split(' ');
+  const half = Math.ceil(parts.length / 2);
+  const topLine = parts.slice(0, half).join(' ');
+  const bottomLine = parts.slice(half).join(' ');
+  document.getElementById('hero-title').innerHTML = `${topLine}<br><span style="color:${primary};">${bottomLine}</span>`;
+  document.getElementById('hero-title').style.color = text;
+  document.getElementById('hero-title').style.fontFamily = `${displayFont}, cursive, sans-serif`;
+  document.getElementById('hero-title').style.fontSize = `${baseSize * 4}px`;
+
+  document.getElementById('hero-subtitle').textContent = config.hero_subtitle || defaultConfig.hero_subtitle;
+  document.getElementById('hero-subtitle').style.color = secondary;
+  document.getElementById('hero-subtitle').style.fontSize = `${baseSize}px`;
+
+  const cta = document.getElementById('hero-cta');
+  cta.textContent = config.cta_button_text || defaultConfig.cta_button_text;
+  cta.style.background = primary;
+  cta.style.fontSize = `${baseSize * 0.85}px`;
+
+  // Section titles
+  const racesT = document.getElementById('races-title');
+  racesT.textContent = config.races_section_title || defaultConfig.races_section_title;
+  racesT.style.color = text;
+  racesT.style.fontFamily = `${displayFont}, cursive, sans-serif`;
+  racesT.style.fontSize = `${baseSize * 2}px`;
+
+  const gearT = document.getElementById('gear-title');
+  gearT.textContent = config.gear_section_title || defaultConfig.gear_section_title;
+  gearT.style.color = text;
+  gearT.style.fontFamily = `${displayFont}, cursive, sans-serif`;
+  gearT.style.fontSize = `${baseSize * 2}px`;
+
+  const apparelT = document.getElementById('apparel-title');
+  apparelT.textContent = config.apparel_section_title || defaultConfig.apparel_section_title;
+  apparelT.style.color = text;
+  apparelT.style.fontFamily = `${displayFont}, cursive, sans-serif`;
+  apparelT.style.fontSize = `${baseSize * 2}px`;
+
+  // Badge
+  document.getElementById('cart-badge').style.background = primary;
+
+  // Re-render product cards with new colors
+  renderAll();
+}
+
+// ==================== INIT ====================
+(async function init() {
+  // Element SDK
+  if (window.elementSdk) {
+    window.elementSdk.init({
+      defaultConfig,
+      onConfigChange: async (config) => {
+        applyConfig(config);
+      },
+      mapToCapabilities: (config) => ({
+        recolorables: [
+          { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+          { get: () => config.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+          { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+          { get: () => config.primary_action_color || defaultConfig.primary_action_color, set: (v) => { config.primary_action_color = v; window.elementSdk.setConfig({ primary_action_color: v }); } },
+          { get: () => config.secondary_action_color || defaultConfig.secondary_action_color, set: (v) => { config.secondary_action_color = v; window.elementSdk.setConfig({ secondary_action_color: v }); } }
+        ],
+        borderables: [],
+        fontEditable: {
+          get: () => config.font_family || defaultConfig.font_family,
+          set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+        },
+        fontSizeable: {
+          get: () => config.font_size || defaultConfig.font_size,
+          set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+        }
+      }),
+      mapToEditPanelValues: (config) => new Map([
+        ['hero_title', config.hero_title || defaultConfig.hero_title],
+        ['hero_subtitle', config.hero_subtitle || defaultConfig.hero_subtitle],
+        ['cta_button_text', config.cta_button_text || defaultConfig.cta_button_text],
+        ['races_section_title', config.races_section_title || defaultConfig.races_section_title],
+        ['gear_section_title', config.gear_section_title || defaultConfig.gear_section_title],
+        ['apparel_section_title', config.apparel_section_title || defaultConfig.apparel_section_title]
+      ])
+    });
+  }
+
+  // Data SDK
+  if (window.dataSdk) {
+    const result = await window.dataSdk.init(dataHandler);
+    if (!result.isOk) {
+      console.error('Data SDK init failed');
+    }
+  }
+
+  // Initial render
+  renderAll();
+})();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9cbe8e1735e5db18',t:'MTc3MDc1NzQyNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
